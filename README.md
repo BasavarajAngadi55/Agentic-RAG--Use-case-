@@ -132,3 +132,10 @@ Verifies SQL lookup, Hybrid RAG retrieval, escalation ticket generation, and `To
 ```powershell
 uv run python -m prod_rag_agent.tools
 ```
+
+---
+
+## Development Workflow
+
+All feature work and updates are committed to the `dev` branch and merged into `main` via Pull Request on GitHub.
+
