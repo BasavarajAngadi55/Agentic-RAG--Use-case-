@@ -1,0 +1,96 @@
+name: CI & Auto Pull Request
+
+on:
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify:
+    name: Run SQLite, Hybrid RAG & ADK Tool Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Verify SQLite Operational DB
+        run: uv run python -m prod_rag_agent.db
+
+      - name: Verify Hybrid Policy RAG Index & Search
+        run: uv run python -m prod_rag_agent.rag --index --search "VIP return window electronics defect warranty"
+
+      - name: Verify ADK Tools & Policy Guardrails
+        run: uv run python -m prod_rag_agent.tools
+
+  auto-pr:
+    name: Automatically Open Pull Request to main
+    if: github.event_name == 'push' && github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create Pull Request if none exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          git fetch origin main:refs/remotes/origin/main
+
+          AHEAD_COUNT=$(git rev-list --count origin/main..HEAD)
+          if [ "$AHEAD_COUNT" -eq 0 ]; then
+            echo "Branch '$BRANCH' has no new commits ahead of main yet. Skipping PR creation."
+            exit 0
+          fi
+
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --base main --state open --json url --jq '.[0].url // empty')
+          if [ -n "$EXISTING_PR" ]; then
+            echo "An open Pull Request already exists and was updated with your push: $EXISTING_PR"
+            exit 0
+          fi
+
+          if [ "$AHEAD_COUNT" -eq 1 ]; then
+            PR_TITLE=$(git log -1 --pretty=%s)
+          else
+            PR_TITLE="[$BRANCH] $(git log -1 --pretty=%s)"
+          fi
+
+          COMMIT_LIST=$(git log origin/main..HEAD --pretty=format:"- %s (\`%h\`)")
+
+          cat <<EOF > /tmp/pr_body.md
+          ## Automated Pull Request (\`$BRANCH\` -> \`main\`)
+
+          ### Commits Included
+          $COMMIT_LIST
+
+          ## Verification Checklist
+          - [x] Automated CI checks triggered (\`db.py\`, \`rag.py\`, \`tools.py\`)
+          - [ ] Ready to merge into \`main\`
+          EOF
+
+          if ! PR_URL=$(gh pr create --base main --head "$BRANCH" --title "$PR_TITLE" --body-file /tmp/pr_body.md 2>&1); then
+            echo "::error::Failed to create Pull Request: $PR_URL"
+            echo "::error::Ensure 'Allow GitHub Actions to create and approve pull requests' is enabled at: https://github.com/$REPO/settings/actions"
+            exit 1
+          fi
+
+          echo "Pull Request created: $PR_URL"
