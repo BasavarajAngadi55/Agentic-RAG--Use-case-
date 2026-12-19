@@ -139,3 +139,10 @@ uv run python -m prod_rag_agent.tools
 
 All feature work and updates are committed to the `dev` branch and merged into `main` via Pull Request on GitHub.
 
+```powershell
+git add .
+git commit -m "Describe your change"
+git push origin dev
+```
+
+
