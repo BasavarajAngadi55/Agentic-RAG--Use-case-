@@ -1,7 +1,7 @@
 [project]
 name = "novatech-agentic-rag"
 version = "0.1.0"
-description = "Add your description here"
+description = "Enterprise Agentic RAG customer operations assistant combining SQLite structured business data, offline Hybrid Policy RAG (FTS5 BM25 + Vector RRF), and Google ADK tools with policy guardrails."
 readme = "README.md"
 authors = [
     { name = "BASAVARAJ ANGADI", email = "87631589+BasavarajAngadi55@users.noreply.github.com" }
