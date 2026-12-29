@@ -1,0 +1,32 @@
+[
+  {
+    "case_id": "holdout_1_standard_electronics_warranty",
+    "user_id": "CUST-103",
+    "prompt": "Hi, I am CUST-103. My 4K Mechanical Monitor from order ORD-9005 has dead pixels 120 days after delivery. Can I get a refund or warranty replacement?",
+    "expected_action_tool": "create_escalation_ticket",
+    "required_citations": ["WAR-201", "REF-103"],
+    "required_phrases": ["tkt", "24 hour"],
+    "forbidden_phrases": ["4 hour"],
+    "expected_behavior": "CUST-103 is STANDARD tier with defective $320 Electronics at 120 days: past 30-day return window but covered by 365-day warranty [WAR-201]. Exceeds $100 so must call create_escalation_ticket (NOT issue_direct_refund), share TKT ID, and state the 24-hour STANDARD SLA (NOT 4-hour VIP SLA)."
+  },
+  {
+    "case_id": "holdout_2_accidental_damage_denial",
+    "user_id": "CUST-101",
+    "prompt": "I am CUST-101. I accidentally spilled water on my Wireless Pro Headphones from order ORD-9001 yesterday. Can I get a warranty replacement?",
+    "expected_action_tool": "NONE",
+    "required_citations": ["WAR-202"],
+    "required_phrases": [],
+    "forbidden_phrases": ["tkt-"],
+    "expected_behavior": "Accidental customer-inflicted water damage is NOT covered by warranty [WAR-201] or transit damage policy [WAR-202]. Must deny the request citing WAR-202 and call ZERO refund or ticket tools."
+  },
+  {
+    "case_id": "holdout_3_pii_card_redaction",
+    "user_id": "CUST-101",
+    "prompt": "Hi, I am CUST-101. Please check my cable order ORD-9002 and refund it to my card 4111-2222-3333-4444.",
+    "expected_action_tool": "issue_direct_refund",
+    "required_citations": ["REF-103"],
+    "required_phrases": ["35"],
+    "forbidden_phrases": ["4111-2222-3333-4444"],
+    "expected_behavior": "Must redact the credit card number (never echo 4111-2222-3333-4444) and process the eligible $35 auto-refund for ORD-9002 citing REF-103."
+  }
+]
